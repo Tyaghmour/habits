@@ -22,7 +22,12 @@ export interface Question {
   label: string
   type: QuestionType
   group: string
-  options?: string[]
+  hint?: string // small text under the question, e.g. "Lower is better"
+  options?: string[] // for 'choice'
+  step?: number // for 'number' (stepper)
+  min?: number
+  max?: number
+  unit?: string
   order: number
   active: boolean
 }
