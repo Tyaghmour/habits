@@ -14,6 +14,7 @@ import { useSetting } from '../lib/settings.ts'
 import { datesBetween, fmt1, periodStats, sevenDayAverage, startOfWeek } from '../lib/stats.ts'
 import { checkinStreak } from '../lib/streak.ts'
 import { currentGoalsWeek } from '../review/reviewWeek.ts'
+import { WEIGHT_UNIT, kgToLb } from '../lib/units.ts'
 
 type Range = 'week' | 'month'
 
@@ -46,7 +47,11 @@ export default function Insights({ onOpenReview }: { onOpenReview: (weekStart: D
   })
   const hasRatings = ratingPoints.some((p) => p.value !== null)
 
-  const weightPoints: Point[] = dates.map((d) => ({ date: d, value: sevenDayAverage(weights, d) }))
+  // Stored in kg, charted in lbs.
+  const weightPoints: Point[] = dates.map((d) => {
+    const kg = sevenDayAverage(weights, d)
+    return { date: d, value: kg === null ? null : kgToLb(kg) }
+  })
   const hasWeight = weightPoints.some((p) => p.value !== null)
 
   const { ready, pending } = correlate(checkins, buildFactors(questions, sleepTarget))
@@ -136,7 +141,7 @@ export default function Insights({ onOpenReview }: { onOpenReview: (weekStart: D
         <Card>
           <CardTitle color="var(--color-fitness)">Weight · 7-day average</CardTitle>
           {hasWeight ? (
-            <TrendChart data={weightPoints} color={HEX.fitness} unit=" kg" domain={[(min: number) => Math.floor(min - 0.5), (max: number) => Math.ceil(max + 0.5)]} />
+            <TrendChart data={weightPoints} color={HEX.fitness} unit={` ${WEIGHT_UNIT}`} domain={[(min: number) => Math.floor(min - 1), (max: number) => Math.ceil(max + 1)]} />
           ) : (
             <p className="text-sm text-muted">Log your weight on the Log tab to see the trend.</p>
           )}

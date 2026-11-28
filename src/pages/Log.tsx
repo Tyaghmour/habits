@@ -16,6 +16,7 @@ import {
 } from '../lib/sessions.ts'
 import { useSetting } from '../lib/settings.ts'
 import { fmt1, sevenDayAverage } from '../lib/stats.ts'
+import { WEIGHT_UNIT, kgToLb, lbToKg } from '../lib/units.ts'
 
 export type LogSection = 'weight' | 'study' | 'project' | 'activity'
 
@@ -42,31 +43,40 @@ export default function Log({ section }: { section?: LogSection }) {
 function WeightCard() {
   const today = todayKey()
   const weights = useLiveQuery(() => db.weights.orderBy('date').toArray(), [])
-  const [kg, setKg] = useState<number | null>(null)
+  // Everything on this card is in lbs; the database stores kg (see lib/units.ts).
+  const [lb, setLb] = useState<number | null>(null)
   const [saved, setSaved] = useState(false)
 
   const todays = weights?.find((w) => w.date === today)
   const latest = weights?.at(-1)
   // Start the input at today's value, or the last weight you logged.
-  const value = kg ?? todays?.kg ?? latest?.kg ?? 70
-  const avg = weights ? sevenDayAverage(weights, today) : null
+  const startKg = todays?.kg ?? latest?.kg
+  const value = lb ?? (startKg !== undefined ? kgToLb(startKg) : 160)
+  const avgKg = weights ? sevenDayAverage(weights, today) : null
 
   const nudge = (d: number) => {
-    setKg(Math.round((value + d) * 10) / 10)
+    setLb(Math.round((value + d) * 10) / 10)
     setSaved(false)
   }
   const save = async () => {
-    await db.weights.put({ date: today, kg: value })
+    await db.weights.put({ date: today, kg: lbToKg(value) })
     setSaved(true)
   }
 
   return (
     <Card id="log-weight">
-      <CardTitle color="var(--color-fitness)" right={<span className="text-sm text-muted">7-day avg {fmt1(avg)} kg</span>}>
+      <CardTitle
+        color="var(--color-fitness)"
+        right={
+          <span className="text-sm text-muted">
+            7-day avg {avgKg === null ? '—' : fmt1(kgToLb(avgKg))} {WEIGHT_UNIT}
+          </span>
+        }
+      >
         Weight
       </CardTitle>
       <div className="flex items-center gap-2">
-        <button type="button" className="h-12 w-12 rounded-full bg-surface-2 text-xl active:scale-95" onClick={() => nudge(-0.1)} aria-label="Minus 0.1 kg">
+        <button type="button" className="h-12 w-12 rounded-full bg-surface-2 text-xl active:scale-95" onClick={() => nudge(-0.2)} aria-label="Minus 0.2 lbs">
           −
         </button>
         <input
@@ -75,20 +85,25 @@ function WeightCard() {
           step="0.1"
           value={value}
           onChange={(e) => {
-            setKg(e.target.value === '' ? 0 : Number(e.target.value))
+            setLb(e.target.value === '' ? 0 : Number(e.target.value))
             setSaved(false)
           }}
           className="min-h-12 w-full min-w-0 flex-1 rounded-xl border border-border bg-surface-2 text-center text-2xl font-bold tabular-nums outline-none focus:border-muted"
-          aria-label="Weight in kg"
+          aria-label="Weight in lbs"
+          onFocus={(e) => e.target.select()} // typing replaces the old number
         />
-        <button type="button" className="h-12 w-12 rounded-full bg-surface-2 text-xl active:scale-95" onClick={() => nudge(0.1)} aria-label="Plus 0.1 kg">
+        <button type="button" className="h-12 w-12 rounded-full bg-surface-2 text-xl active:scale-95" onClick={() => nudge(0.2)} aria-label="Plus 0.2 lbs">
           +
         </button>
       </div>
       <Button className="mt-3 w-full" onClick={save} style={{ background: 'var(--color-fitness)' }}>
         {saved ? 'Saved ✓' : todays ? 'Update today' : 'Save'}
       </Button>
-      {todays && !saved && <p className="mt-2 text-center text-sm text-muted">Today: {todays.kg} kg</p>}
+      {todays && !saved && (
+        <p className="mt-2 text-center text-sm text-muted">
+          Today: {kgToLb(todays.kg)} {WEIGHT_UNIT}
+        </p>
+      )}
     </Card>
   )
 }
