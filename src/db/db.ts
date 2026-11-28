@@ -66,6 +66,7 @@ export interface Habit {
   name: string
   timeOfDay: 'morning' | 'afternoon' | 'evening' | 'any'
   activeDays: number[] // 0 = Sunday ... 6 = Saturday
+  since?: DateKey // first day the habit counts (for streaks and rates)
   order: number
   archived: boolean
 }

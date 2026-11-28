@@ -3,6 +3,7 @@ import { db, type Checkin, type DateKey, type Question } from '../db/db.ts'
 import { formatLong, todayKey } from '../lib/dates.ts'
 import { groupColor } from './groups.ts'
 import { stepperDefaults } from './prefill.ts'
+import { getSetting } from '../lib/settings.ts'
 import { ChoiceInput, NextButton, ScaleInput, StepperInput } from './inputs.tsx'
 
 type Answers = Checkin['answers']
@@ -20,6 +21,7 @@ export default function CheckIn({ date, onClose }: Props) {
   const [questions, setQuestions] = useState<Question[] | null>(null)
   const [answers, setAnswers] = useState<Answers>({})
   const [defaults, setDefaults] = useState<Record<string, number>>({})
+  const [hints, setHints] = useState<Record<string, string>>({})
   const [win, setWin] = useState('')
   const [improve, setImprove] = useState('')
   const [screen, setScreen] = useState(0)
@@ -31,15 +33,18 @@ export default function CheckIn({ date, onClose }: Props) {
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const [qs, prev, defs] = await Promise.all([
+      const [qs, prev, defs, protein, sleep] = await Promise.all([
         db.questions.orderBy('order').filter((q) => q.active).toArray(),
         db.checkins.get(date),
         stepperDefaults(date),
+        getSetting('proteinTarget'),
+        getSetting('sleepTarget'),
       ])
       if (cancelled) return
       existing.current = prev
       setQuestions(qs)
       setDefaults(defs)
+      setHints({ protein: `Target ${protein} g`, sleepHours: `Target ${sleep} h` })
       setAnswers(prev?.answers ?? {})
       setWin(prev?.win ?? '')
       setImprove(prev?.improve ?? '')
@@ -124,7 +129,7 @@ export default function CheckIn({ date, onClose }: Props) {
         {q && (
           <QuestionScreen
             key={q.id}
-            q={q}
+            q={{ ...q, hint: q.hint ?? hints[q.id] }}
             dayLabel={dayLabel}
             value={answers[q.id]}
             fallback={defaults[q.id] ?? 0}
