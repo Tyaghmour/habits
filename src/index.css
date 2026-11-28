@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+
+/* Design tokens: Tailwind v4 turns these into classes like bg-surface, text-school */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: #0b0d12;
+  --color-surface: #151922;
+  --color-surface-2: #1e2430;
+  --color-border: #2a3140;
+  --color-text: #e8ebf1;
+  --color-muted: #8b93a7;
+
+  --color-school: #5b8def;
+  --color-fitness: #f5a524;
+  --color-projects: #2dd4bf;
+  --color-sleep: #a78bfa;
+  --color-habits: #22c55e;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-bg text-text font-sans antialiased;
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
